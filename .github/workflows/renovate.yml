@@ -3,9 +3,10 @@ name: renovate
 # Self-hosted Renovate with a GitHub App token, so its PRs trigger the gating CI
 # (PRs made with the default GITHUB_TOKEN would not). Runs hourly so Dependency
 # Dashboard and PR checkboxes take effect within the hour and open PRs stay rebased.
-# The `schedule` in renovate.json still limits *new* branches to 13:00-14:59 UTC
-# daily (Saturdays for the GitHub Actions group and lockfile maintenance), behind the
-# 3-day minimumReleaseAge. Minute 23 avoids GitHub's top-of-hour scheduling delays.
+# In practice GitHub starts only ~3 of the 24 scheduled runs a day, at random times, so
+# renovate.json has no time window for new branches (a 2-hour one was hit about 1 day in
+# 4). The 3-day minimumReleaseAge does the batching. Only lockfile maintenance is
+# limited, to Saturdays. Minute 23 avoids GitHub's top-of-hour scheduling delays.
 # Run it now with `gh workflow run renovate.yml` (add `-f logLevel=debug` to troubleshoot).
 
 on:
