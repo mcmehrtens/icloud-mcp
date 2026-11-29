@@ -31,7 +31,7 @@ list (for example, it denies `email_get_attachment` and the mark-read tools).
 ## Images and versions
 
 `ci.yml` gates every PR and push (tests plus an image build) but publishes nothing.
-`release.yml` runs daily at 15:00 UTC, after Renovate's 13:00-14:59 window. If
+`release.yml` runs daily at 15:00 UTC (GitHub often starts it hours late). If
 `hardened` has unreleased commits and `ci` passed on its HEAD, it publishes
 `ghcr.io/mcmehrtens/icloud-mcp` with the tags below. Otherwise it skips. So a day of
 small changes ships as one release, and an unchanged day ships nothing. Run it by
@@ -64,16 +64,16 @@ in `scripts/verify.sh` and GitHub Actions (SHA-pinned):
   day's release.
 - **Major** updates, and a Python minor (3.13 to 3.14), open a PR labelled
   `needs-review` and wait for a human or an LLM.
-- **GitHub Actions** come in one grouped PR on Saturdays, labelled `needs-allowlist`,
+- **GitHub Actions** come in one grouped PR, labelled `needs-allowlist`,
   and never automerge. The Actions allowlist pins exact SHAs, so the PR fails with
   `startup_failure` until you add its new SHAs (then drop the old ones after merging).
 - `uv.lock` maintenance runs on Saturdays.
-- **Timing:** the workflow runs every hour, so Dependency Dashboard and PR checkboxes
-  act within the hour and open PRs stay rebased. New branches are only created
-  13:00-14:59 UTC (`schedule` in `renovate.json`, which uses UTC like the workflow
-  crons), before the 15:00 release. Updates that turn up outside that window are listed
-  under "Awaiting Schedule" on the dashboard, where a checkbox creates them right away.
-  Security fixes ignore the window. There is no cap on open PRs or PRs per hour.
+- **Timing:** the workflow is scheduled hourly, though GitHub starts only about 3 of
+  those runs a day, at random times. Dependency Dashboard and PR checkboxes act on the
+  next run, and open PRs stay rebased. New branches and PRs open whenever an update has
+  passed the 3-day cooldown; there is no time window (a 2-hour one, tried in November
+  2026, was hit about one day in four). Lockfile maintenance is the only scheduled job
+  (`* * * * 6`, Saturdays, UTC). There is no cap on open PRs or PRs per hour.
 
 ## Upstream sync
 
