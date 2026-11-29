@@ -5,8 +5,8 @@ name: renovate
 # Dashboard and PR checkboxes take effect within the hour and open PRs stay rebased.
 # In practice GitHub starts only ~3 of the 24 scheduled runs a day, at random times, so
 # renovate.json has no time window for new branches (a 2-hour one was hit about 1 day in
-# 4). The 3-day minimumReleaseAge does the batching. Only lockfile maintenance is
-# limited, to Saturdays. Minute 23 avoids GitHub's top-of-hour scheduling delays.
+# 4). The 3-day minimumReleaseAge does the batching, and nothing is tied to a weekday.
+# Minute 23 avoids GitHub's top-of-hour scheduling delays.
 # Run it now with `gh workflow run renovate.yml` (add `-f logLevel=debug` to troubleshoot).
 
 on:

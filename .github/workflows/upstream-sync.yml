@@ -1,6 +1,6 @@
 name: upstream-sync
 
-# Weekly: if mike-tih/icloud-mcp has new commits, merge them into a `sync/upstream`
+# Daily: if mike-tih/icloud-mcp has new commits, merge them into a `sync/upstream`
 # branch, run the tests, and open (or refresh) a PR into `hardened` for review.
 # It never merges into `hardened` itself. On a merge conflict it opens an issue instead.
 #
@@ -12,7 +12,7 @@ name: upstream-sync
 
 on:
   schedule:
-    - cron: "0 13 * * 6" # weekly jobs: Saturday 13:00 UTC
+    - cron: "37 13 * * *" # daily; minute 37 avoids top-of-hour delays
   workflow_dispatch:
 
 permissions:

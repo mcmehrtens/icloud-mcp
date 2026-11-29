@@ -67,18 +67,21 @@ in `scripts/verify.sh` and GitHub Actions (SHA-pinned):
 - **GitHub Actions** come in one grouped PR, labelled `needs-allowlist`,
   and never automerge. The Actions allowlist pins exact SHAs, so the PR fails with
   `startup_failure` until you add its new SHAs (then drop the old ones after merging).
-- `uv.lock` maintenance runs on Saturdays.
+- `uv.lock` maintenance (refreshing transitive dependencies) can run on any Renovate run
+  and automerges.
 - **Timing:** the workflow is scheduled hourly, though GitHub starts only about 3 of
   those runs a day, at random times. Dependency Dashboard and PR checkboxes act on the
   next run, and open PRs stay rebased. New branches and PRs open whenever an update has
   passed the 3-day cooldown; there is no time window (a 2-hour one, tried in November
-  2026, was hit about one day in four). Lockfile maintenance is the only scheduled job
-  (`* * * * 6`, Saturdays, UTC). There is no cap on open PRs or PRs per hour.
+  2026, was hit about one day in four). Nothing is tied to a weekday. There is no cap on
+  open PRs or PRs per hour.
+- **So an open PR always needs you:** a review (`needs-review`, upstream sync), an
+  allowlist change (`needs-allowlist`), or a failed CI run on an automerge PR.
 
 ## Upstream sync
 
 `.github/workflows/upstream-sync.yml` checks
-[mike-tih/icloud-mcp](https://github.com/mike-tih/icloud-mcp) every Saturday at 13:00 UTC:
+[mike-tih/icloud-mcp](https://github.com/mike-tih/icloud-mcp) daily (scheduled for 13:37 UTC):
 
 - It merges upstream `main` into `sync/upstream`, runs ruff and the tests, and opens a
   PR into `hardened`. It never merges on its own.
