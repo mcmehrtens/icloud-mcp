@@ -8,6 +8,7 @@
   "baseBranchPatterns": ["hardened"],
   "timezone": "UTC",
   "labels": ["dependencies"],
+  "reviewers": ["mcmehrtens"],
   "minimumReleaseAge": "3 days",
   "internalChecksFilter": "strict",
   "prConcurrentLimit": 0,

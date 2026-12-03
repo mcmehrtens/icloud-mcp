@@ -77,6 +77,13 @@ in `scripts/verify.sh` and GitHub Actions (SHA-pinned):
   open PRs or PRs per hour.
 - **So an open PR always needs you:** a review (`needs-review`, upstream sync), an
   allowlist change (`needs-allowlist`), or a failed CI run on an automerge PR.
+- **Email:** `reviewers` requests your review on every Renovate PR that won't
+  automerge, and on an automerge PR only once its checks fail (Renovate's default
+  for automerge PRs). A review request is a *participating* notification, so it
+  emails you; PRs that merge themselves stay silent. Needs github.com/settings/notifications
+  → Participating → Email, and this repo's Watch set to *Participating and @mentions*.
+  Upstream-sync PRs are opened by the workflow, not Renovate, so they don't request
+  a review; they do open an issue on conflict.
 
 ## Upstream sync
 
