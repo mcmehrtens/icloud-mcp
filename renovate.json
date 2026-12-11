@@ -6,7 +6,7 @@
     "docker:pinDigests"
   ],
   "baseBranchPatterns": ["hardened"],
-  "timezone": "UTC",
+  "timezone": "America/Chicago",
   "labels": ["dependencies"],
   "reviewers": ["mcmehrtens"],
   "minimumReleaseAge": "3 days",
@@ -16,12 +16,14 @@
   "lockFileMaintenance": {
     "enabled": true,
     "automerge": true,
-    "schedule": ["at any time"]
+    "schedule": ["at any time"],
+    "minimumReleaseAge": null
   },
   "vulnerabilityAlerts": {
     "enabled": true,
     "labels": ["dependencies", "security"],
-    "automerge": true
+    "automerge": true,
+    "minimumReleaseAge": "3 days"
   },
   "osvVulnerabilityAlerts": true,
   "customManagers": [
@@ -43,9 +45,7 @@
     {
       "description": "Patch, minor and digest bumps merge themselves once CI is green.",
       "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest", "digest"],
-      "automerge": true,
-      "automergeType": "pr",
-      "platformAutomerge": true
+      "automerge": true
     },
     {
       "description": "Major bumps always get a PR for a human (or an LLM) to review.",
