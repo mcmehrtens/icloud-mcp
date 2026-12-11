@@ -162,17 +162,22 @@ Docker build that CI's `image` job does). If a push gets past the hook, CI passe
    actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
    actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
    actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-   astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+   astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
    docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
    docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
    docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302
    docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
-   renovatebot/github-action@ebcbb513d07ead4d9c0c2139064301db05e84a3e
+   renovatebot/github-action@0f8f1d776438c9c3eac685549bef128e74fc332d
    ```
 
    Default workflow token: **read repository contents**.
-3. **Ruleset on `hardened`:** require the `test` and `image` checks from `ci` (Renovate's
-   automerge waits on them), and enable **Allow auto-merge** in Settings → General.
+3. **Ruleset on `hardened`:** block deletion and force pushes; require a pull request
+   (squash or merge, no approvals, conversations resolved); require the `test` and
+   `image` checks from `ci` (Renovate's automerge waits on them) with branches **up to
+   date** before merging. Bypass: Repository admin, always, which is what lets you
+   fast-forward `hardened` onto a sync PR. No signed-commit or linear-history rule:
+   upstream's commits are unsigned and a sync brings in a merge commit. Enable **Allow
+   auto-merge** in Settings → General.
 4. **Package visibility:** after the first image is published, go to Packages →
    `icloud-mcp` and make it **public** (it contains no secrets), so the NAS can pull
    it without a token.
