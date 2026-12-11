@@ -51,7 +51,8 @@ the gateway allowlist refers to. The NAS then stays on `:1` until you move it.
 
 ## Dependency updates (Renovate)
 
-Renovate is self-hosted (`.github/workflows/renovate.yml`, hourly) and uses
+Renovate is self-hosted (`.github/workflows/renovate.yaml`, hourly and on every push to
+`hardened`) and uses
 a GitHub App token, so its PRs trigger the gating CI. `renovate.json` covers Python
 dependencies (`uv.lock`), Dockerfile base images (digest-pinned), the actionlint image
 in `scripts/verify.sh` and GitHub Actions (SHA-pinned):
@@ -69,9 +70,10 @@ in `scripts/verify.sh` and GitHub Actions (SHA-pinned):
   `startup_failure` until you add its new SHAs (then drop the old ones after merging).
 - `uv.lock` maintenance (refreshing transitive dependencies) can run on any Renovate run
   and automerges.
-- **Timing:** the workflow is scheduled hourly, though GitHub starts only about 3 of
-  those runs a day, at random times. Dependency Dashboard and PR checkboxes act on the
-  next run, and open PRs stay rebased. New branches and PRs open whenever an update has
+- **Timing:** the workflow runs on every push to `hardened`, so each merge (automerges
+  included) reruns it at once and the PRs left behind get rebased right away. It is also
+  scheduled hourly, though GitHub starts only about 3 of those runs a day, at random
+  times. Dependency Dashboard and PR checkboxes act on the next run. New branches and PRs open whenever an update has
   passed the 3-day cooldown; there is no time window (a 2-hour one, tried in November
   2026, was hit about one day in four). Nothing is tied to a weekday. There is no cap on
   open PRs or PRs per hour.
