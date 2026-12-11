@@ -176,7 +176,10 @@ Docker build that CI's `image` job does). If a push gets past the hook, CI passe
 3. **Ruleset on `hardened`:** block deletion and force pushes; require a pull request
    (squash or merge, no approvals, conversations resolved); require the `test` and
    `image` checks from `ci` (Renovate's automerge waits on them) with branches **up to
-   date** before merging; require **signed commits** and **linear history**. No bypass.
+   date** before merging; require **signed commits** and **linear history**; block PRs
+   that add **CodeQL** alerts (default setup, extended suite). No bypass. A second
+   ruleset, `tags`, blocks updating or deleting any tag (`release.yml` still creates
+   them), so a published `vX.Y.Z` never moves off the commit its image was built from.
    In Settings → General, allow **squash merging only** and enable **Allow auto-merge**.
 4. **Package visibility:** after the first image is published, go to Packages →
    `icloud-mcp` and make it **public** (it contains no secrets), so the NAS can pull
