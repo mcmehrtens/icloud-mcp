@@ -11,7 +11,7 @@ name: renovate
 # renovate.json has no time window for new branches (a 2-hour one was hit about 1 day in
 # 4). The 3-day minimumReleaseAge does the batching, and nothing is tied to a weekday.
 # Minute 23 avoids GitHub's top-of-hour scheduling delays.
-# Run it now with `gh workflow run renovate.yml` (add `-f logLevel=debug` to troubleshoot).
+# Run it now with `gh workflow run renovate.yaml` (add `-f logLevel=debug` to troubleshoot).
 
 on:
   push:
