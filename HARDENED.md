@@ -176,8 +176,10 @@ Docker build that CI's `image` job does). If a push gets past the hook, CI passe
 3. **Ruleset on `hardened`:** block deletion and force pushes; require a pull request
    (squash or merge, no approvals, conversations resolved); require the `test` and
    `image` checks from `ci` (Renovate's automerge waits on them) with branches **up to
-   date** before merging; require **signed commits** and **linear history**; block PRs
-   that add **CodeQL** alerts (default setup, extended suite). No bypass. A second
+   date** before merging; require **signed commits** and **linear history**. No bypass.
+   CodeQL (default setup, extended suite) reports on every PR but doesn't block
+   merging: only what `scripts/verify.sh` (and so the pre-push hook) checks may gate a
+   merge, so a push that passes locally passes remotely. A second
    ruleset, `tags`, blocks updating or deleting any tag (`release.yml` still creates
    them), so a published `vX.Y.Z` never moves off the commit its image was built from.
    In Settings → General, allow **squash merging only** and enable **Allow auto-merge**.
