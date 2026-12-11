@@ -103,19 +103,13 @@ or URLs, and check the gateway allowlist still matches. The tests
 `test_nothing_can_send_mail`, `test_destructive_tools_are_gone` and
 `test_contacts_are_read_only` fail if upstream reintroduces those paths.
 
-**Don't squash a sync PR.** A squash drops upstream's commits from `hardened`'s history,
-so the next sync finds them "new" again and keeps opening empty PRs. The repo only
-allows squash merges (right for Renovate PRs), so land a sync PR by fast-forwarding
-`hardened` to the PR head once its `test` and `image` checks have passed:
-
-```sh
-git fetch origin
-git merge-base --is-ancestor origin/hardened origin/sync/upstream   # must succeed
-git push origin origin/sync/upstream:hardened                        # GitHub marks the PR merged
-```
-
-If `hardened` has moved since, click "Update branch" on the PR (or let the next daily
-run rebuild it), wait for CI, then push.
+**Merge a sync PR with a merge commit, never squash.** A squash drops upstream's
+commits from `hardened`'s history, so the next sync finds them "new" again and keeps
+opening empty PRs. (A rebase merge would too: it rewrites their SHAs.) The repo allows
+squash and merge commits; Renovate always squashes (`automergeStrategy`), so on a sync
+PR pick **Create a merge commit** from the merge button's menu once `test` and `image`
+have passed. If `hardened` has moved since, click "Update branch" first (or let the
+next daily run rebuild it) and wait for CI.
 
 To sync by hand:
 
@@ -174,10 +168,9 @@ Docker build that CI's `image` job does). If a push gets past the hook, CI passe
 3. **Ruleset on `hardened`:** block deletion and force pushes; require a pull request
    (squash or merge, no approvals, conversations resolved); require the `test` and
    `image` checks from `ci` (Renovate's automerge waits on them) with branches **up to
-   date** before merging. Bypass: Repository admin, always, which is what lets you
-   fast-forward `hardened` onto a sync PR. No signed-commit or linear-history rule:
-   upstream's commits are unsigned and a sync brings in a merge commit. Enable **Allow
-   auto-merge** in Settings → General.
+   date** before merging. No bypass. No signed-commit or linear-history rule: upstream's
+   commits are unsigned and sync PRs land as merge commits. In Settings → General,
+   allow **squash** and **merge commits** (not rebase) and enable **Allow auto-merge**.
 4. **Package visibility:** after the first image is published, go to Packages →
    `icloud-mcp` and make it **public** (it contains no secrets), so the NAS can pull
    it without a token.
