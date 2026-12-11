@@ -92,40 +92,42 @@ in `scripts/verify.sh` and GitHub Actions (SHA-pinned):
 `.github/workflows/upstream-sync.yml` checks
 [mike-tih/icloud-mcp](https://github.com/mike-tih/icloud-mcp) daily (scheduled for 13:37 UTC; GitHub often starts it 10–15 h late):
 
-- It merges upstream `main` into `sync/upstream`, runs ruff and the tests, and opens a
-  PR into `hardened`. It never merges on its own.
+- It applies upstream's changes since the last sync onto `hardened` as **one commit** on
+  `sync/upstream`, runs ruff and the tests, and opens a PR into `hardened`. It never
+  merges on its own.
+- `hardened` requires signed commits and upstream's are unsigned, so upstream's history
+  isn't merged in. `UPSTREAM_SYNCED` records the last upstream commit brought in, and
+  each sync is a 3-way merge from there (`git merge-tree --merge-base`). The commit is
+  created through the GitHub API with the Renovate app's token, so GitHub signs it. Its
+  message lists each upstream commit (SHA, subject, author) and credits upstream's
+  authors with `Co-authored-by` trailers.
 - On a merge conflict it opens an issue instead.
 - Upstream code is untrusted until reviewed, so it runs only in a job with a read-only
-  token. The job that pushes the branch and opens the PR runs no repository code.
+  token. The job that creates the commit and opens the PR runs no repository code: it
+  rebuilds the tested commit through the API and fails unless the tree matches and
+  GitHub reports the commit as verified.
 
 Before merging a sync PR, look for new tools, anything touching `smtplib`, credentials
 or URLs, and check the gateway allowlist still matches. The tests
 `test_nothing_can_send_mail`, `test_destructive_tools_are_gone` and
-`test_contacts_are_read_only` fail if upstream reintroduces those paths.
+`test_contacts_are_read_only` fail if upstream reintroduces those paths. Then
+**squash-merge it** like any other PR. If `hardened` has moved since, click "Update
+branch" (or let the next daily run rebuild it) and wait for CI.
 
-**Don't squash a sync PR.** A squash drops upstream's commits from `hardened`'s history,
-so the next sync finds them "new" again and keeps opening empty PRs. The repo only
-allows squash merges (right for Renovate PRs), so land a sync PR by fast-forwarding
-`hardened` to the PR head once its `test` and `image` checks have passed:
-
-```sh
-git fetch origin
-git merge-base --is-ancestor origin/hardened origin/sync/upstream   # must succeed
-git push origin origin/sync/upstream:hardened                        # GitHub marks the PR merged
-```
-
-If `hardened` has moved since, click "Update branch" on the PR (or let the next daily
-run rebuild it), wait for CI, then push.
-
-To sync by hand:
+To sync by hand (after a conflict issue), on a branch off `hardened`:
 
 ```sh
 git fetch upstream
-git log --oneline hardened..upstream/main       # what's new
-git diff hardened...upstream/main -- src        # review it
-git merge upstream/main                          # on hardened
+synced="$(cat UPSTREAM_SYNCED)"
+git log --oneline "$synced..upstream/main"                    # what's new
+git diff "$synced" upstream/main -- src                       # review it
+git diff --binary --full-index "$synced" upstream/main | git apply -3   # resolve conflicts
+git rev-parse upstream/main > UPSTREAM_SYNCED
 uv lock && uv run ruff check . && uv run pytest -q
+git add -A && git commit -S                                   # list upstream's commits in the message
 ```
+
+Push the branch, open a PR, close the conflict issue.
 
 ## Local checks mirror CI
 
@@ -162,17 +164,23 @@ Docker build that CI's `image` job does). If a push gets past the hook, CI passe
    actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
    actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
    actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-   astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+   astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
    docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
    docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
    docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302
    docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
-   renovatebot/github-action@ebcbb513d07ead4d9c0c2139064301db05e84a3e
+   renovatebot/github-action@0f8f1d776438c9c3eac685549bef128e74fc332d
    ```
 
    Default workflow token: **read repository contents**.
-3. **Ruleset on `hardened`:** require the `test` and `image` checks from `ci` (Renovate's
-   automerge waits on them), and enable **Allow auto-merge** in Settings → General.
+3. **Ruleset on `hardened`:** block deletion and force pushes; require a pull request
+   (squash or merge, no approvals, conversations resolved); require the `test` and
+   `image` checks from `ci` (Renovate's automerge waits on them) with branches **up to
+   date** before merging; require **signed commits** and **linear history**; block PRs
+   that add **CodeQL** alerts (default setup, extended suite). No bypass. A second
+   ruleset, `tags`, blocks updating or deleting any tag (`release.yml` still creates
+   them), so a published `vX.Y.Z` never moves off the commit its image was built from.
+   In Settings → General, allow **squash merging only** and enable **Allow auto-merge**.
 4. **Package visibility:** after the first image is published, go to Packages →
    `icloud-mcp` and make it **public** (it contains no secrets), so the NAS can pull
    it without a token.
