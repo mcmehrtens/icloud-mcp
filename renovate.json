@@ -45,9 +45,7 @@
     {
       "description": "Patch, minor and digest bumps merge themselves once CI is green.",
       "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest", "digest"],
-      "automerge": true,
-      "automergeType": "pr",
-      "platformAutomerge": true
+      "automerge": true
     },
     {
       "description": "Major bumps always get a PR for a human (or an LLM) to review.",
