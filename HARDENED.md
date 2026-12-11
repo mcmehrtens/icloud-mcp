@@ -88,7 +88,7 @@ in `scripts/verify.sh` and GitHub Actions (SHA-pinned):
 ## Upstream sync
 
 `.github/workflows/upstream-sync.yml` checks
-[mike-tih/icloud-mcp](https://github.com/mike-tih/icloud-mcp) daily (scheduled for 13:37 UTC):
+[mike-tih/icloud-mcp](https://github.com/mike-tih/icloud-mcp) daily (scheduled for 13:37 UTC; GitHub often starts it 10–15 h late):
 
 - It merges upstream `main` into `sync/upstream`, runs ruff and the tests, and opens a
   PR into `hardened`. It never merges on its own.
@@ -100,6 +100,20 @@ Before merging a sync PR, look for new tools, anything touching `smtplib`, crede
 or URLs, and check the gateway allowlist still matches. The tests
 `test_nothing_can_send_mail`, `test_destructive_tools_are_gone` and
 `test_contacts_are_read_only` fail if upstream reintroduces those paths.
+
+**Don't squash a sync PR.** A squash drops upstream's commits from `hardened`'s history,
+so the next sync finds them "new" again and keeps opening empty PRs. The repo only
+allows squash merges (right for Renovate PRs), so land a sync PR by fast-forwarding
+`hardened` to the PR head once its `test` and `image` checks have passed:
+
+```sh
+git fetch origin
+git merge-base --is-ancestor origin/hardened origin/sync/upstream   # must succeed
+git push origin origin/sync/upstream:hardened                        # GitHub marks the PR merged
+```
+
+If `hardened` has moved since, click "Update branch" on the PR (or let the next daily
+run rebuild it), wait for CI, then push.
 
 To sync by hand:
 
