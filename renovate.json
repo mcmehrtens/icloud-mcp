@@ -11,7 +11,6 @@
   "reviewers": ["mcmehrtens"],
   "minimumReleaseAge": "3 days",
   "internalChecksFilter": "strict",
-  "automergeStrategy": "squash",
   "prConcurrentLimit": 0,
   "prHourlyLimit": 0,
   "lockFileMaintenance": {
