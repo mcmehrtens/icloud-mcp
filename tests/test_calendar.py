@@ -105,6 +105,7 @@ def test_set_datetime_keeps_existing_zone_and_changes_zone():
 class _FakeEvent:
     def __init__(self):
         self.url = "https://p1-caldav.icloud.com/123/calendars/work/x.ics"
+        self.etag = None
 
 
 class _FakeCalendar:
@@ -145,6 +146,15 @@ def test_create_event_builds_valid_ical(monkeypatch):
     assert "DTSTART;TZID=Europe/Berlin:20250602T093000" in fake.ical
     assert result["timezone"] == "Europe/Berlin"
     assert "ATTENDEE" not in fake.ical and "ORGANIZER" not in fake.ical
+
+
+@pytest.mark.parametrize("years", [1, 6, 30])
+def test_vtimezone_block_is_readable_by_vobject(years):
+    # vobject cannot parse comma-separated RDATEs, which icalendar emits.
+    block = calendar._vtimezone_block("Europe/Berlin", date(2025, 1, 1), date(2025 + years, 1, 1))
+    assert "BEGIN:VTIMEZONE" in block
+    assert all("," not in line for line in block.splitlines() if line.startswith("RDATE"))
+    vobject.readOne("BEGIN:VCALENDAR\nVERSION:2.0\n" + block + "\nEND:VCALENDAR\n")
 
 
 def test_create_all_day_event(monkeypatch):
@@ -237,6 +247,7 @@ class _LoadedEvent:
     def __init__(self, ical):
         self.vobject_instance = vobject.readOne(ical)
         self.url = "https://p1-caldav.icloud.com/123/calendars/work/x.ics"
+        self.etag = None
 
 
 class _RecordingClient:
@@ -250,7 +261,7 @@ class _RecordingClient:
 def test_update_refuses_events_with_attendees(monkeypatch):
     client = _RecordingClient()
     monkeypatch.setattr(calendar, "require_auth", lambda: ("me@icloud.com", "pw"))
-    monkeypatch.setattr(calendar, "_load_event", lambda eid, e, p: (client, _LoadedEvent(SAMPLE)))
+    monkeypatch.setattr(calendar, "_load_event", lambda eid, e, p: (client, _LoadedEvent(SAMPLE), eid))
     with pytest.raises(PermissionError, match="email other people"):
         calendar.update_event("https://p1-caldav.icloud.com/123/calendars/work/x.ics", summary="x")
     assert client.puts == []
@@ -260,7 +271,7 @@ def test_update_event_without_attendees_saves(monkeypatch):
     client = _RecordingClient()
     solo = SAMPLE.replace("ATTENDEE;CN=a@x.com:mailto:a@x.com\n", "")
     monkeypatch.setattr(calendar, "require_auth", lambda: ("me@icloud.com", "pw"))
-    monkeypatch.setattr(calendar, "_load_event", lambda eid, e, p: (client, _LoadedEvent(solo)))
+    monkeypatch.setattr(calendar, "_load_event", lambda eid, e, p: (client, _LoadedEvent(solo), eid))
     result = calendar.update_event("https://p1-caldav.icloud.com/123/calendars/work/x.ics", summary="Renamed")
     assert result["summary"] == "Renamed"
     assert len(client.puts) == 1 and "ATTENDEE" not in client.puts[0]

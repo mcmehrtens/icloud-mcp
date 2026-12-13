@@ -12,7 +12,7 @@ from requests.auth import HTTPBasicAuth
 from .auth import require_auth
 from .config import config
 from .mail_utils import clean_rich_text
-from .urls import ensure_icloud_url
+from .urls import ensure_dav_url
 
 logger = logging.getLogger(__name__)
 
@@ -193,8 +193,18 @@ def list_contacts(limit: int | None = None) -> list[dict[str, Any]]:
     return result
 
 
+def _require_single_vcard(text: str, contact_id: str) -> Any:
+    try:
+        cards = list(vobject.readComponents(text))
+    except Exception as e:
+        raise ValueError(f"{contact_id} is not a contact: {e}") from e
+    if len(cards) != 1 or cards[0].name.upper() != "VCARD":
+        raise ValueError(f"{contact_id} is not a single contact; refusing to modify it")
+    return cards[0]
+
+
 def get_contact(contact_id: str) -> dict[str, Any]:
-    contact_id = ensure_icloud_url(contact_id, "contact")
+    contact_id = ensure_dav_url(contact_id, "carddav", "contact", "item")
     email, password = require_auth()
     session = _get_carddav_session(email, password)
     response = session.get(contact_id, timeout=TIMEOUT)
