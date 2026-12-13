@@ -8,40 +8,158 @@ from starlette.middleware import Middleware
 
 from icloud_mcp import calendar, contacts, mail_utils, server
 from icloud_mcp.config import _parse_categories, config
-from icloud_mcp.urls import ensure_icloud_url, is_trusted_host
+from icloud_mcp.urls import ensure_dav_url, is_service_host
+
+EVENT = "https://p72-caldav.icloud.com/123/calendars/home/x.ics"
+CAL = "https://p72-caldav.icloud.com/123/calendars/home/"
+CARD = "https://p12-contacts.icloud.com/123/carddavhome/card/abc.vcf"
 
 
-def test_trusted_hosts():
-    assert is_trusted_host("p72-caldav.icloud.com")
-    assert is_trusted_host("contacts.icloud.com")
-    assert is_trusted_host("p12-contacts.icloud.com.")
-    assert not is_trusted_host("icloud.com.attacker.net")
-    assert not is_trusted_host("attacker.com")
+def test_service_hosts():
+    assert is_service_host("p72-caldav.icloud.com", "caldav")
+    assert is_service_host("caldav.icloud.com", "caldav")
+    assert is_service_host("contacts.icloud.com", "carddav")
+    assert is_service_host("p12-contacts.icloud.com", "carddav")
+    # each service only reaches its own hosts
+    assert not is_service_host("p12-contacts.icloud.com", "caldav")
+    assert not is_service_host("p72-caldav.icloud.com", "carddav")
+    for host in ["icloud.com.attacker.net", "attacker.com", "www.icloud.com", "idmsa.apple.com", "x.me.com"]:
+        assert not is_service_host(host, "caldav")
 
 
-def test_ensure_icloud_url_rejects_foreign_and_plain_http():
-    ok = "https://p72-caldav.icloud.com/123/calendars/home/x.ics"
-    assert ensure_icloud_url(ok) == ok
-    for bad in [
+def test_ensure_dav_url_accepts_list_tool_ids():
+    assert ensure_dav_url(EVENT, "caldav", "event", "item") == EVENT
+    assert ensure_dav_url(CAL, "caldav", "calendar", "collection") == CAL
+    assert ensure_dav_url(CARD, "carddav", "contact", "item") == CARD
+    # explicit default port and host case are normalised away
+    assert ensure_dav_url("https://P72-CalDAV.icloud.com:443/123/calendars/home/", "caldav", "calendar") == CAL
+    assert ensure_dav_url(EVENT.replace("x.ics", "a%40b.ics"), "caldav", "event", "item").endswith("a%40b.ics")
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
         "https://attacker.com/x.ics",
-        "http://p72-caldav.icloud.com/x.ics",
-        "https://user:pw@p72-caldav.icloud.com/x.ics",
+        "http://p72-caldav.icloud.com/1/calendars/h/x.ics",
+        "https://user:pw@p72-caldav.icloud.com/1/calendars/h/x.ics",
+        "https://attacker.example@p72-caldav.icloud.com/1/calendars/h/x.ics",
         "p72-caldav.icloud.com/x.ics",
         "",
-    ]:
-        with pytest.raises(ValueError):
-            ensure_icloud_url(bad)
+        # the reported bypass: requests ends the host at the backslash
+        "https://attacker.example\\.caldav.icloud.com/1/c/h/x.ics",
+        "https://attacker.example\\@p72-caldav.icloud.com/1/c/h/x.ics",
+        "https://attacker.example\t.caldav.icloud.com/1/c/h/x.ics",
+        "https://attacker.example%2f.caldav.icloud.com/1/c/h/x.ics",
+        "https://attacker.example%5c.caldav.icloud.com/1/c/h/x.ics",
+        "https://p72-caldav.icloud.com:8443/1/calendars/h/x.ics",
+        "https://p72-caldav.icloud.com/1/calendars/h/x.ics?x=1",
+        "https://p72-caldav.icloud.com/1/calendars/h/x.ics#f",
+        "https://p72-caldav.icloud.com/1/calendars/h/x%zz.ics",
+        "https://p72-caldav.icloud.com/1/calendars/h/x y.ics",
+        # dot segments resolve to the parent collection (follow-up report)
+        "https://p72-caldav.icloud.com/1/calendars/h/x/..",
+        "https://p72-caldav.icloud.com/1/calendars/h/x/%2e%2e",
+        "https://p72-caldav.icloud.com/1/calendars/h/x/.%2E",
+        "https://p72-caldav.icloud.com/1/calendars/./h/x.ics",
+        "https://p72-caldav.icloud.com/1/calendars/h/../x.ics",
+        "https://p72-caldav.icloud.com/1/calendars//h/x.ics",
+        "https://p72-caldav.icloud.com/1/calendars/h%2fx.ics",
+        "https://p72-caldav.icloud.com/1/calendars/h%5cx.ics",
+    ],
+)
+def test_ensure_dav_url_rejects(bad):
+    with pytest.raises(ValueError):
+        ensure_dav_url(bad, "caldav", "event", "item")
+
+
+def test_item_vs_collection_shape():
+    with pytest.raises(ValueError, match="single item"):
+        ensure_dav_url(CAL, "caldav", "event", "item")
+    with pytest.raises(ValueError, match="single item"):
+        ensure_dav_url("https://p72-caldav.icloud.com/x.ics", "caldav", "event", "item")
+    with pytest.raises(ValueError, match="ending in"):
+        ensure_dav_url(EVENT, "caldav", "calendar", "collection")
 
 
 def test_calendar_client_refuses_foreign_host():
     with pytest.raises(ValueError, match="untrusted host"):
-        calendar._client_for_url("https://evil.example/cal/", "me@icloud.com", "pw")
+        calendar._client_for_url("https://evil.example/cal/", "me@icloud.com", "pw", "collection", "calendar")
 
 
-def test_contacts_refuse_foreign_host(monkeypatch):
+def test_contacts_refuse_foreign_and_calendar_hosts(monkeypatch):
     monkeypatch.setattr(contacts, "require_auth", lambda: ("me@icloud.com", "pw"))
-    with pytest.raises(ValueError, match="untrusted host"):
-        contacts.get_contact("https://evil.example/card.vcf")
+    for url in ["https://evil.example/card.vcf", r"https://evil.example\.contacts.icloud.com/1/c/x.vcf", CAL, EVENT]:
+        with pytest.raises(ValueError):
+            contacts.get_contact(url)
+
+
+# Upstream tests delete_event here; the fork has no delete tools, but update_event
+# goes through the same _load_event guard, so test that instead.
+
+
+class _FakeObj:
+    """Stands in for caldav.CalendarObjectResource."""
+
+    body = ""
+
+    def __init__(self, client, url):
+        self.url, self.etag = url, '"e1"'
+
+    def load(self, multiget_fallback=True):
+        import vobject
+
+        self.vobject_instance = vobject.readOne(self.body) if self.body else None
+
+
+class _FakeClient:
+    puts = []
+
+    def __init__(self, url, username, password):
+        self.base = url
+
+    def put(self, url, body, headers):
+        _FakeClient.puts.append((url, headers.get("If-Match")))
+
+
+EVENT_ICS = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:x\r\nBEGIN:VEVENT\r\nUID:u1\r\nDTSTAMP:20260101T000000Z\r\nDTSTART:20260101T100000Z\r\nSUMMARY:s\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+
+
+@pytest.fixture
+def fake_caldav(monkeypatch):
+    monkeypatch.setattr(calendar, "require_auth", lambda: ("me@icloud.com", "pw"))
+    monkeypatch.setattr(calendar.caldav, "CalendarObjectResource", _FakeObj)
+    monkeypatch.setattr(calendar.caldav, "DAVClient", _FakeClient)
+    _FakeObj.body = ""
+    _FakeClient.puts = []
+    return _FakeClient
+
+
+def test_update_event_refuses_calendar_url(fake_caldav):
+    for url in [CAL, CAL.rstrip("/"), CARD, EVENT + "/..", EVENT + "/%2E%2E"]:
+        with pytest.raises(ValueError):
+            calendar.update_event(url, summary="x")
+    assert fake_caldav.puts == []
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "",  # load failed / nothing there
+        "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:A\r\nEND:VCARD\r\n",
+        EVENT_ICS.replace("END:VCALENDAR", "BEGIN:VEVENT\r\nUID:u2\r\nDTSTAMP:20260101T000000Z\r\nDTSTART:20260102T100000Z\r\nEND:VEVENT\r\nEND:VCALENDAR"),  # whole-calendar export
+    ],
+)
+def test_update_event_refuses_non_event(fake_caldav, body):
+    _FakeObj.body = body
+    with pytest.raises(ValueError):
+        calendar.update_event(EVENT, summary="x")
+    assert fake_caldav.puts == []
+
+
+def test_update_event_puts_checked_version(fake_caldav):
+    _FakeObj.body = EVENT_ICS
+    calendar.update_event(EVENT, summary="x")
+    assert fake_caldav.puts == [(EVENT, '"e1"')]
 
 
 def test_parse_recipients_validates_and_rejects_injection():
