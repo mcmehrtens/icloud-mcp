@@ -71,7 +71,11 @@ in `scripts/verify.sh` and GitHub Actions (SHA-pinned):
 - `uv.lock` maintenance (refreshing transitive dependencies) can run on any Renovate run
   and automerges.
 - **Timing:** the workflow runs on every push to `hardened`, so each merge (automerges
-  included) reruns it at once and the PRs left behind get rebased right away. It is also
+  included) reruns it at once and the PRs left behind get rebased right away. Renovate
+  skips that rebase when it would not change the branch's files (a lock file maintenance
+  PR that already holds a sibling's bump), which left such a PR behind and blocked for
+  good (#72), so a step before Renovate puts the `rebase` label on every automerge PR
+  that is behind, and Renovate then rebases it regardless. It is also
   scheduled hourly, though GitHub starts only about 3 of those runs a day, at random
   times. Dependency Dashboard and PR checkboxes act on the next run. New branches and PRs open whenever an update has
   passed the 3-day cooldown; there is no time window (a 2-hour one, tried in November
