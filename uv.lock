@@ -498,7 +498,7 @@ wheels = [
 
 [[package]]
 name = "cyclopts"
-version = "5.7.4"
+version = "5.7.5"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "attrs" },
@@ -506,9 +506,9 @@ dependencies = [
     { name = "rich" },
     { name = "rich-rst" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/17/65/0597900096e48ed77cd2587c157568ab5a1acda436c4a31fa29ec33dbe30/cyclopts-5.7.4.tar.gz", hash = "sha256:f53dc57356c3d65aa0ae54e255fb5efc72d3c6171919454375120da6ef41bd46", size = 263862, upload-time = "2026-12-10T18:38:45.032Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/17/3b/ce1d602034bb4dfda5702988f5f0fc8a32c611772d2edbf4dfa9e393ea12/cyclopts-5.7.5.tar.gz", hash = "sha256:f036825c3edfab58290deb72c3f66fa55e150cb409c7589a4799ea2babf903d4", size = 263931, upload-time = "2026-12-11T17:53:21.493Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c8/06/739eeb8af8238d1095bd51bf1c970f00b7f9e6489c178a150684eb504f26/cyclopts-5.7.4-py3-none-any.whl", hash = "sha256:3923875e48cc244875f1fded69c804645ffa8625b350309bbfd8cd8f3be54b1a", size = 307007, upload-time = "2026-12-10T18:38:43.574Z" },
+    { url = "https://files.pythonhosted.org/packages/21/32/2901cbde7f1a8e1864edb4a13f76371e3fca8af6894d07bb5b6074d22ccb/cyclopts-5.7.5-py3-none-any.whl", hash = "sha256:61bf2f1a548921909d1712eb969009bc7010e955933512be5d20ffca05d48dec", size = 307080, upload-time = "2026-12-11T17:53:19.878Z" },
 ]
 
 [[package]]
@@ -565,19 +565,19 @@ wheels = [
 
 [[package]]
 name = "fastmcp"
-version = "4.2.8"
+version = "4.2.9"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "fastmcp-slim", extra = ["client", "server"] },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b4/fa/32c875153a6e98b144efe7238ffbb0988e2b8936d317bd3ecd05e81ae4ca/fastmcp-4.2.8.tar.gz", hash = "sha256:57a1081526636d97e67a66559b5627ec99297b8564db679fff932e33ee043f41", size = 42064781, upload-time = "2026-12-09T17:40:51.725Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d9/79/c84a50b782f4a8ad680f5ae4a26fb0db7e846d111dde663b028b12d4f45e/fastmcp-4.2.9.tar.gz", hash = "sha256:9562b4c763a40ec08b9d38a05957062b5c33ec8616fb2935c3ba1650a4741774", size = 42140165, upload-time = "2026-12-12T00:19:33.37Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/dc/9e/d698a4e62c7a58117e0d3bb337f2776ace966aac90b788bc04a48dc3a2e7/fastmcp-4.2.8-py3-none-any.whl", hash = "sha256:bd156e02f373510cf77bd7c9e2b85db58b5dd762a4ed0a3433e2d02781eef2b8", size = 8263, upload-time = "2026-12-09T17:40:48.883Z" },
+    { url = "https://files.pythonhosted.org/packages/7b/dc/115a27691b95f23fc5eafbc26cbd805570f14c50476480daa8d1d863cb98/fastmcp-4.2.9-py3-none-any.whl", hash = "sha256:97cf622fd6a874cabc6e12084ce27d2393f18be254441c00cb2029173e010592", size = 8268, upload-time = "2026-12-12T00:19:31.292Z" },
 ]
 
 [[package]]
 name = "fastmcp-slim"
-version = "4.2.8"
+version = "4.2.9"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "mcp-types" },
@@ -588,9 +588,9 @@ dependencies = [
     { name = "rich" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/69/18/63eadf695e6bbdfb3343b0ba92c081e9dc6386868d73fe90fdc441b21dba/fastmcp_slim-4.2.8.tar.gz", hash = "sha256:11aa95ba7be67d9b1e4d3b455e63098405bed897a632133a46aff51399e3b8e6", size = 845220, upload-time = "2026-12-09T17:40:10.974Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/67/30/4d07af1314109bbfc6c40f18875bd88ec274d69e13c64f7bc2c854779320/fastmcp_slim-4.2.9.tar.gz", hash = "sha256:4f2ba0a526170c602d748171ba364256e471c4a28ca7b6935cb7cd5802a5c6ba", size = 853565, upload-time = "2026-12-12T00:17:42.605Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/fd/82/ca6fada3a6dec4fe2c97d24f090f49a5f91088d544c80131779f8abe2e22/fastmcp_slim-4.2.8-py3-none-any.whl", hash = "sha256:632d10e3c5e9436c9deff8704559e4e695a73f50b8d1b054db56e5de8dd27040", size = 1035770, upload-time = "2026-12-09T17:40:08.996Z" },
+    { url = "https://files.pythonhosted.org/packages/7f/ac/e5e79387d41e5c5ff38219f49774f2e66df446edc7bbecdca31f4e9648ab/fastmcp_slim-4.2.9-py3-none-any.whl", hash = "sha256:7c81ff1d128a34d869b904d2533a892f002342f93ad86826f6b1c124c16fb5ac", size = 1045663, upload-time = "2026-12-12T00:17:41.195Z" },
 ]
 
 [package.optional-dependencies]
@@ -601,6 +601,7 @@ client = [
     { name = "mcp" },
     { name = "opentelemetry-api" },
     { name = "py-key-value-aio", extra = ["filetree", "memory"] },
+    { name = "pyyaml" },
     { name = "starlette" },
 ]
 server = [
@@ -1167,16 +1168,16 @@ wheels = [
 
 [[package]]
 name = "niquests"
-version = "3.21.3"
+version = "3.21.5"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "charset-normalizer" },
     { name = "urllib3-future" },
     { name = "wassima", marker = "sys_platform != 'emscripten'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/0b/e1/e73e2cdb3374e7b442d708de6f87555f00faa4fdb3e347d5ae6df66d472a/niquests-3.21.3.tar.gz", hash = "sha256:6fd476cd2612da6690df6162bb4f314970695bc32ccb68033208d390bb1ac679", size = 1103048, upload-time = "2026-11-09T07:05:00.389Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/fa/75/04e476d626a9d133a3e6ffb828afcd7980302fca0c7b9b273df3ff7f3828/niquests-3.21.5.tar.gz", hash = "sha256:3304d0a0ef31502549f1eaef10d2687ec50bf99281f8dfc1ef428fdcc191b787", size = 1103230, upload-time = "2026-12-11T16:01:45.39Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/54/72/4a0ba16f82c2d66854480079f5d6eee25be14025e171a2c25566d0c82db2/niquests-3.21.3-py3-none-any.whl", hash = "sha256:fce4988339389965418ab4ef94f7f246dba648cbeffa90cca33f801b882d3d7a", size = 229403, upload-time = "2026-11-09T07:04:58.352Z" },
+    { url = "https://files.pythonhosted.org/packages/c2/00/dd8a6a196ec419ed6cb3dd15e02ade6ee356907743e608650493664a88b5/niquests-3.21.5-py3-none-any.whl", hash = "sha256:9a26787565bdb7d83412d6077439ef1f0a936a7d42cc6c1fd2be0bb276b1d803", size = 229407, upload-time = "2026-12-11T16:01:43.79Z" },
 ]
 
 [[package]]
