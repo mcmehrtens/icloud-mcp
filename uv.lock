@@ -5,8 +5,8 @@ resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
     "python_full_version >= '3.15' and platform_python_implementation == 'PyPy'",
     "python_full_version == '3.14.*' and sys_platform == 'emscripten'",
-    "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten'",
     "python_full_version == '3.14.*' and sys_platform != 'emscripten'",
+    "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten'",
     "python_full_version < '3.12' or (python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform != 'emscripten')",
 ]
 
@@ -825,15 +825,15 @@ wheels = [
 
 [[package]]
 name = "inscriptis"
-version = "2.8.0"
+version = "2.9.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "lxml" },
     { name = "requests" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ee/0e/1d3ede678d5db80fc353a4c8de687fb3217f3439643d2afcbfbd6368f328/inscriptis-2.8.0.tar.gz", hash = "sha256:a4e0b4a69f991fc829e97f377a4429fe14b39cc7232a9e3a8720581879600a80", size = 1606249, upload-time = "2026-12-04T11:40:27.179Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/fe/ed/b9ff58ff1b33d5d337eb6a1938b123ff1540e0c380f442f3a4df013c6ee0/inscriptis-2.9.0.tar.gz", hash = "sha256:745ccb07b23642df9a6e62b17e63c6cc1345ceb27cdb530bf3faf0ce7c8d7e33", size = 1613178, upload-time = "2026-12-14T15:30:55.429Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/8c/81/fbdad0ce2c381b5e5bf9ee2fa3d096024e36d1251007d87825aa9d5ed5fe/inscriptis-2.8.0-py3-none-any.whl", hash = "sha256:14b6e1e3152ff5e5278d98696e30ca23c933b94f0c17a24bfa912d3ee1879b4b", size = 49441, upload-time = "2026-12-04T11:40:25.093Z" },
+    { url = "https://files.pythonhosted.org/packages/f8/f8/414108c43c6ae4be48cdeaad9dd0ca911f9c5d9e2c0eb6c509b17f769da2/inscriptis-2.9.0-py3-none-any.whl", hash = "sha256:c45efbf9f536506ca4550a3f680ab22484f3a43da2cfc8d48aee78cad99bf8ed", size = 51841, upload-time = "2026-12-14T15:30:53.804Z" },
 ]
 
 [[package]]
