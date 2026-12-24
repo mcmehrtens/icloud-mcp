@@ -103,6 +103,11 @@ jobs:
 
       - if: steps.merge.outputs.conflict == 'false'
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.8"
+          # This job runs unreviewed upstream code, which could plant something in the
+          # cache for ci's runs to pick up.
+          enable-cache: false
 
       - if: steps.merge.outputs.conflict == 'false'
         env:
@@ -113,7 +118,7 @@ jobs:
           uv lock
           git add UPSTREAM_SYNCED uv.lock
           git commit --quiet -F commit-message.txt
-          uv sync --locked --python 3.13
+          uv sync --locked --python "$(sed -n 's#^FROM docker.io/library/python:\([0-9.]*\)-slim@.* AS build$#\1#p' Dockerfile)"
           uv run ruff check .
           uv run pytest -q
           git bundle create sync.bundle "${HARDENED_SHA}..sync/upstream"

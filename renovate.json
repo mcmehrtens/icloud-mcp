@@ -54,6 +54,14 @@
       "labels": ["dependencies", "major", "needs-review"]
     },
     {
+      "description": "Before 1.0, a minor may break things: review it like a major. (pyproject's upper limits keep lock file maintenance from taking one.)",
+      "matchCurrentVersion": "/^v?0\\./",
+      "matchUpdateTypes": ["minor"],
+      "groupName": "pre-1.0 minor updates",
+      "automerge": false,
+      "labels": ["dependencies", "needs-review"]
+    },
+    {
       "description": "A new Python minor (3.13 -> 3.14) can break things: review like a major.",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["docker.io/library/python", "python"],

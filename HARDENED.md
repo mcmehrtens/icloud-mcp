@@ -69,10 +69,11 @@ digest in `renovate.yaml`):
 - **Patch, minor and digest** updates of everything share **one PR**, which automerges
   once CI is green and goes out in that day's release. An update that is still too young
   is left out of the PR; it doesn't hold the others up.
-- **Major** updates, and a Python minor (3.13 to 3.14), open a PR labelled
-  `needs-review` and wait for a human or an LLM. Every direct Python dependency has an
-  upper limit in `pyproject.toml` (`caldav>=2.0,<4`), so the `uv.lock` refresh can't cross
-  a major either; Renovate opens a PR to raise the limit. (Transitive dependencies have no
+- **Major** updates, a Python minor (3.13 to 3.14) and **minors of anything before 1.0**
+  (uv, ruff, httpx) open a PR labelled `needs-review` and wait for a human or an LLM. Every
+  direct Python dependency has an upper limit in `pyproject.toml` (`caldav>=2.0,<4`,
+  `ruff>=0.1.0,<0.18`), so the `uv.lock` refresh can't cross one either; Renovate opens a PR
+  to raise the limit. (Transitive dependencies have no
   such limit.)
 - **An action's existing tag moving to another commit** opens a `needs-review` PR and never
   automerges. That is how tag hijacks look, and the 7-day wait can't catch it, because
@@ -159,7 +160,7 @@ succeeds, and Healthchecks.io emails when the pings stop:
 
 | Check (slug) | Pinged when |
 | - | - |
-| `icloud-mcp-renovate` | Renovate finished |
+| `icloud-mcp-renovate` | Renovate's log says it finished (it can exit 0 after giving up). Reports a failure, which alerts at once, if a PR that should merge itself has been open for more than 2 days |
 | `icloud-mcp-upstream-sync` | No sync job failed (a conflict counts: it opens an issue) |
 | `icloud-mcp-release` | `hardened` is released. Not when a release was skipped because `ci` isn't green |
 
@@ -177,8 +178,9 @@ look for failed runs.
 
 `scripts/verify.sh` is the single definition of the gates: `uv sync --locked`, ruff
 (including `S` security and `B` bugbear rules), pytest, zizmor and actionlint. CI's
-`test` job runs it as is, and the `pre-push` hook runs it with `--image` (adding the
-Docker build that CI's `image` job does). If a push gets past the hook, CI passes too,
+`test` job runs it as is, and the `pre-push` hook runs it with `--image`, adding what CI's
+`image` job does: build the image, start it and list its tools
+(`scripts/smoke-image.sh`). The tests run on the Python version the `Dockerfile` ships. If a push gets past the hook, CI passes too,
 with one exception: only CI runs zizmor's online checks (each pinned SHA belongs to the
 action's own repository, matches its version comment and has no published vulnerability),
 because they need a GitHub token.
