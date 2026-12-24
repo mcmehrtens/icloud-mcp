@@ -60,7 +60,8 @@ digest in `renovate.yaml`):
 
 - Nothing is adopted until it's **3 days old**. `[tool.uv] exclude-newer = "3 days"`
   enforces the same cooldown for a manual `uv lock`. Security fixes also wait 3 days,
-  because the lock can't resolve anything newer. For an urgent one, run
+  because the lock can't resolve anything newer, and come in their own PR labelled
+  `security`, which automerges unless it's a major. For an urgent one, run
   `uv lock --upgrade-package <pkg> --exclude-newer-package <pkg>=<timestamp>` by hand.
 - **GitHub Actions and Renovate itself wait 7 days.** They run with this repository's
   secrets and nobody reviews their bumps, so the wait gives others time to spot a
@@ -77,6 +78,9 @@ digest in `renovate.yaml`):
   automerges. That is how tag hijacks look, and the 7-day wait can't catch it, because
   the tag is dated by its original release. CI fails on it too (zizmor compares each pin
   with its version comment). Find out why it moved before merging.
+- **An action with a published vulnerability** fails CI on every PR until it's updated
+  (zizmor; Dependabot doesn't alert on SHA-pinned actions). To skip the 7-day wait, tick
+  the update in the Dependency Dashboard and run `gh workflow run renovate.yaml`.
 - `uv.lock` maintenance (refreshing transitive dependencies) can run on any Renovate run
   and automerges, in its own PR.
 - **Timing:** the workflow runs on every push to `hardened`, so each merge (automerges
@@ -176,8 +180,8 @@ look for failed runs.
 `test` job runs it as is, and the `pre-push` hook runs it with `--image` (adding the
 Docker build that CI's `image` job does). If a push gets past the hook, CI passes too,
 with one exception: only CI runs zizmor's online checks (each pinned SHA belongs to the
-action's own repository and matches its version comment), because they need a GitHub
-token.
+action's own repository, matches its version comment and has no published vulnerability),
+because they need a GitHub token.
 
 - `pre-commit` (the lint-staged equivalent) runs `ruff check --fix` on staged Python
   files and re-stages them. A file that also has unstaged edits is only checked. It
