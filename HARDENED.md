@@ -31,7 +31,7 @@ list (for example, it denies `email_get_attachment` and the mark-read tools).
 ## Images and versions
 
 `ci.yml` gates every PR and push (tests plus an image build) but publishes nothing.
-`release.yml` runs daily at 15:00 UTC (GitHub often starts it hours late). If
+`release.yml` runs daily at 05:47 Chicago time (GitHub often starts it hours late). If
 `hardened` has unreleased commits and `ci` passed on its HEAD, it publishes
 `ghcr.io/mcmehrtens/icloud-mcp` with the tags below. Otherwise it skips. So a day of
 small changes ships as one release, and an unchanged day ships nothing. Run it by
@@ -51,50 +51,63 @@ the gateway allowlist refers to. The NAS then stays on `:1` until you move it.
 
 ## Dependency updates (Renovate)
 
-Renovate is self-hosted (`.github/workflows/renovate.yaml`, hourly and on every push to
+Renovate is self-hosted (`.github/workflows/renovate.yaml`, daily and on every push to
 `hardened`) and uses
 a GitHub App token, so its PRs trigger the gating CI. `renovate.json` covers Python
 dependencies (`uv.lock`), Dockerfile base images (digest-pinned), the actionlint image
-in `scripts/verify.sh` and GitHub Actions (SHA-pinned):
+in `scripts/verify.sh`, GitHub Actions (SHA-pinned) and Renovate's own image (pinned by
+digest in `renovate.yaml`):
 
 - Nothing is adopted until it's **3 days old**. `[tool.uv] exclude-newer = "3 days"`
   enforces the same cooldown for a manual `uv lock`. Security fixes also wait 3 days,
   because the lock can't resolve anything newer. For an urgent one, run
   `uv lock --upgrade-package <pkg> --exclude-newer-package <pkg>=<timestamp>` by hand.
-- **Patch, minor and digest** updates automerge once CI is green, and go out in that
-  day's release.
+- **GitHub Actions and Renovate itself wait 7 days.** They run with this repository's
+  secrets and nobody reviews their bumps, so the wait gives others time to spot a
+  malicious release.
+- **Patch, minor and digest** updates of everything share **one PR**, which automerges
+  once CI is green and goes out in that day's release. An update that is still too young
+  is left out of the PR; it doesn't hold the others up.
 - **Major** updates, and a Python minor (3.13 to 3.14), open a PR labelled
-  `needs-review` and wait for a human or an LLM.
-- **GitHub Actions** come in one grouped PR, labelled `needs-allowlist`,
-  and never automerge. The Actions allowlist pins exact SHAs, so the PR fails with
-  `startup_failure` until you add its new SHAs (then drop the old ones after merging).
+  `needs-review` and wait for a human or an LLM. Every direct Python dependency has an
+  upper limit in `pyproject.toml` (`caldav>=2.0,<4`), so the `uv.lock` refresh can't cross
+  a major either; Renovate opens a PR to raise the limit. (Transitive dependencies have no
+  such limit.)
+- **An action's existing tag moving to another commit** opens a `needs-review` PR and never
+  automerges. That is how tag hijacks look, and the 7-day wait can't catch it, because
+  the tag is dated by its original release. CI fails on it too (zizmor compares each pin
+  with its version comment). Find out why it moved before merging.
 - `uv.lock` maintenance (refreshing transitive dependencies) can run on any Renovate run
-  and automerges.
+  and automerges, in its own PR.
 - **Timing:** the workflow runs on every push to `hardened`, so each merge (automerges
   included) reruns it at once and the PRs left behind get rebased right away. Renovate
   skips that rebase when it would not change the branch's files (a lock file maintenance
   PR that already holds a sibling's bump), which left such a PR behind and blocked for
   good (#72), so a step before Renovate puts the `rebase` label on every automerge PR
   that is behind, and Renovate then rebases it regardless. It is also
-  scheduled hourly, though GitHub starts only about 3 of those runs a day, at random
-  times. Dependency Dashboard and PR checkboxes act on the next run. New branches and PRs open whenever an update has
-  passed the 3-day cooldown; there is no time window (a 2-hour one, tried in November
-  2026, was hit about one day in four). Nothing is tied to a weekday. There is no cap on
-  open PRs or PRs per hour.
-- **So an open PR always needs you:** a review (`needs-review`, upstream sync), an
-  allowlist change (`needs-allowlist`), or a failed CI run on an automerge PR.
+  scheduled daily at 04:17 Chicago time, 90 minutes before the release and 3 hours before
+  `truenas-apps` looks for a new image, so an update can reach the NAS the same night.
+  GitHub starts these runs hours late (about 8, up to 22, in December 2026) but in order.
+  Dependency Dashboard and PR checkboxes act on the next run. New branches and PRs open
+  whenever an update has passed its cooldown; there is no time window (a 2-hour one, tried
+  in November 2026, was hit about one day in four). Nothing is tied to a weekday. There is
+  no cap on open PRs or PRs per hour.
+- **So an open PR always needs you:** a review (`needs-review`, upstream sync) or a failed
+  CI run on an automerge PR. An action this repository hasn't used before also needs
+  adding to the Actions allowlist (see "One-time GitHub setup"), or its runs end in
+  `startup_failure`.
 - **Email:** `reviewers` requests your review on every Renovate PR that won't
   automerge, and on an automerge PR only once its checks fail (Renovate's default
   for automerge PRs). A review request is a *participating* notification, so it
   emails you; PRs that merge themselves stay silent. Needs github.com/settings/notifications
   → Participating → Email, and this repo's Watch set to *Participating and @mentions*.
-  Upstream-sync PRs are opened by the workflow, not Renovate, so they don't request
-  a review; they do open an issue on conflict.
+  Upstream-sync PRs and conflict issues are opened by that workflow, not Renovate, and
+  are assigned to you, which emails you the same way (once, not on every refresh).
 
 ## Upstream sync
 
 `.github/workflows/upstream-sync.yml` checks
-[mike-tih/icloud-mcp](https://github.com/mike-tih/icloud-mcp) daily (scheduled for 13:37 UTC; GitHub often starts it 10–15 h late):
+[mike-tih/icloud-mcp](https://github.com/mike-tih/icloud-mcp) daily (scheduled for 04:17 Chicago time; GitHub often starts it hours late):
 
 - It applies upstream's changes since the last sync onto `hardened` as **one commit** on
   `sync/upstream`, runs ruff and the tests, and opens a PR into `hardened`. It never
@@ -147,7 +160,7 @@ succeeds, and Healthchecks.io emails when the pings stop:
 | `icloud-mcp-release` | `hardened` is released. Not when a release was skipped because `ci` isn't green |
 
 Each check uses a **1 day** period and **1 day** grace, so it alerts after two days of
-silence. GitHub starts the daily runs up to 15 h late, so a shorter limit would raise
+silence. GitHub starts the daily runs up to 22 h late, so a shorter limit would raise
 false alarms. A ping that can't be sent only logs a warning in the run.
 
 When an alert arrives, open the repository's **Actions tab** (not Settings → Actions). If
@@ -161,7 +174,10 @@ look for failed runs.
 `scripts/verify.sh` is the single definition of the gates: `uv sync --locked`, ruff
 (including `S` security and `B` bugbear rules), pytest, zizmor and actionlint. CI's
 `test` job runs it as is, and the `pre-push` hook runs it with `--image` (adding the
-Docker build that CI's `image` job does). If a push gets past the hook, CI passes too.
+Docker build that CI's `image` job does). If a push gets past the hook, CI passes too,
+with one exception: only CI runs zizmor's online checks (each pinned SHA belongs to the
+action's own repository and matches its version comment), because they need a GitHub
+token.
 
 - `pre-commit` (the lint-staged equivalent) runs `ruff check --fix` on staged Python
   files and re-stages them. A file that also has unstaged edits is only checked. It
@@ -184,19 +200,20 @@ Docker build that CI's `image` job does). If a push gets past the hook, CI passe
    token so its PR triggers CI. Each workflow scopes the token to the permissions it
    needs.
 2. **Actions allowlist:** Settings → Actions → allow only selected actions, with
-   SHA pinning required. Allowlist exactly:
+   **SHA pinning required** (the workflows pin exact commits, so the list only needs names).
+   Allowlist exactly:
 
    ```text
-   actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-   actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e
-   actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-   actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-   astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
-   docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
-   docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
-   docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302
-   docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
-   renovatebot/github-action@6207c0d561960041bfbfef7521f6603c895b286a
+   actions/checkout@*
+   actions/create-github-app-token@*
+   actions/download-artifact@*
+   actions/upload-artifact@*
+   astral-sh/setup-uv@*
+   docker/build-push-action@*
+   docker/login-action@*
+   docker/metadata-action@*
+   docker/setup-buildx-action@*
+   renovatebot/github-action@*
    ```
 
    Default workflow token: **read repository contents**.

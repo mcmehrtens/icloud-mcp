@@ -30,9 +30,12 @@ uv run --locked ruff check .
 step "pytest"
 uv run --locked pytest -q
 
+# CI passes a read-only GH_TOKEN, which turns on zizmor's online checks: above all, that
+# each pinned SHA really belongs to the action's repo and not to a fork of it. Local runs
+# stay offline, so your own GitHub token isn't handed to a tool.
 step "zizmor (workflow security)"
 if [ -n "${GITHUB_ACTIONS:-}" ]; then
-  uv run --locked zizmor --offline --format=github .github/workflows
+  uv run --locked zizmor --format=github .github/workflows
 else
   uv run --locked zizmor --offline .github/workflows
 fi
