@@ -262,3 +262,19 @@ jobs:
             gh issue create --title "Upstream merge conflict (mike-tih/icloud-mcp ${UPSTREAM_SHA:0:7})" \
               --body "Applying upstream \`${UPSTREAM_SHA}\` onto \`hardened\` conflicts. Sync it by hand (see HARDENED.md)."
           fi
+
+  # Healthchecks.io emails when these pings stop (see HARDENED.md, "Alerts when automation
+  # stops"). Its own job, so the ping key stays away from the job that runs upstream code.
+  # Runs when no job failed; skipped ones (nothing new, no conflict) are fine.
+  check-in:
+    needs: [merge, publish, conflict]
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: ubuntu-26.04
+    permissions: {}
+    steps:
+      - name: Check in with Healthchecks.io
+        env:
+          PING_KEY: ${{ secrets.HEALTHCHECKS_PING_KEY }}
+        run: |
+          curl -fsS -m 10 --retry 5 -o /dev/null "https://hc-ping.com/${PING_KEY}/icloud-mcp-upstream-sync" ||
+            echo "::warning::Healthchecks.io ping for icloud-mcp-upstream-sync failed (is HEALTHCHECKS_PING_KEY set?)"

@@ -96,3 +96,12 @@ jobs:
           # (traefik, python, itzg/minecraft-server) could never update or pin.
           # Stopping at page 10 keeps the newest 1000 tags, dates included.
           RENOVATE_DOCKER_MAX_PAGES: "10"
+
+      # Healthchecks.io emails when these pings stop (see HARDENED.md, "Alerts when automation stops").
+      # Only reached when Renovate succeeded. A failed ping only warns: the missing ping alerts.
+      - name: Check in with Healthchecks.io
+        env:
+          PING_KEY: ${{ secrets.HEALTHCHECKS_PING_KEY }}
+        run: |
+          curl -fsS -m 10 --retry 5 -o /dev/null "https://hc-ping.com/${PING_KEY}/icloud-mcp-renovate" ||
+            echo "::warning::Healthchecks.io ping for icloud-mcp-renovate failed (is HEALTHCHECKS_PING_KEY set?)"

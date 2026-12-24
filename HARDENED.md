@@ -133,6 +133,29 @@ git add -A && git commit -S                                   # list upstream's 
 
 Push the branch, open a PR, close the conflict issue.
 
+## Alerts when automation stops
+
+GitHub can stop running a repository's workflows without telling anyone (it did here on
+2026-11-22 and 2026-12-20), and then nothing fails, because nothing runs. So
+each scheduled workflow pings [Healthchecks.io](https://healthchecks.io) when it
+succeeds, and Healthchecks.io emails when the pings stop:
+
+| Check (slug) | Pinged when |
+| - | - |
+| `icloud-mcp-renovate` | Renovate finished |
+| `icloud-mcp-upstream-sync` | No sync job failed (a conflict counts: it opens an issue) |
+| `icloud-mcp-release` | `hardened` is released. Not when a release was skipped because `ci` isn't green |
+
+Each check uses a **1 day** period and **1 day** grace, so it alerts after two days of
+silence. GitHub starts the daily runs up to 15 h late, so a shorter limit would raise
+false alarms. A ping that can't be sent only logs a warning in the run.
+
+When an alert arrives, open the repository's **Actions tab** (not Settings → Actions). If
+GitHub has blocked workflows, the button to enable them is there, and nowhere else: the
+settings page and the API still say Actions is enabled, while starting a run fails with
+`HTTP 422: Actions has been disabled for this repository`. If there's no such button,
+look for failed runs.
+
 ## Local checks mirror CI
 
 `scripts/verify.sh` is the single definition of the gates: `uv sync --locked`, ruff
@@ -165,7 +188,7 @@ Docker build that CI's `image` job does). If a push gets past the hook, CI passe
 
    ```text
    actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-   actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+   actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e
    actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
    actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
    astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
@@ -173,7 +196,7 @@ Docker build that CI's `image` job does). If a push gets past the hook, CI passe
    docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
    docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302
    docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
-   renovatebot/github-action@0f8f1d776438c9c3eac685549bef128e74fc332d
+   renovatebot/github-action@6207c0d561960041bfbfef7521f6603c895b286a
    ```
 
    Default workflow token: **read repository contents**.
@@ -187,6 +210,9 @@ Docker build that CI's `image` job does). If a push gets past the hook, CI passe
    ruleset, `tags`, blocks updating or deleting any tag (`release.yml` still creates
    them), so a published `vX.Y.Z` never moves off the commit its image was built from.
    In Settings → General, allow **squash merging only** and enable **Allow auto-merge**.
-4. **Package visibility:** after the first image is published, go to Packages →
+4. **Healthchecks.io:** in a project there, create the three checks listed under
+   "Alerts when automation stops" with exactly those slugs, and add the project's ping
+   key as the repository secret `HEALTHCHECKS_PING_KEY`.
+5. **Package visibility:** after the first image is published, go to Packages →
    `icloud-mcp` and make it **public** (it contains no secrets), so the NAS can pull
    it without a token.

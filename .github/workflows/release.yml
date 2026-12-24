@@ -54,6 +54,7 @@ jobs:
           if [ "$ci" != "completed success" ]; then
             echo "::notice::ci on ${sha:0:7} is '${ci:-not run}'; not releasing today."
             echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "blocked=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -114,3 +115,14 @@ jobs:
         run: |
           gh api "repos/${GITHUB_REPOSITORY}/git/refs" -f ref="refs/tags/v${VERSION}" -f sha="${SHA}" >/dev/null
           echo "::notice::Released v${VERSION} (${SHA:0:7})"
+
+      # Healthchecks.io emails when these pings stop (see HARDENED.md, "Alerts when automation stops").
+      # Only when HEAD is released, now or before. A run that skipped because ci isn't green
+      # stays green but doesn't ping, so releases that stay stuck raise an alert.
+      - name: Check in with Healthchecks.io
+        if: steps.plan.outputs.blocked != 'true'
+        env:
+          PING_KEY: ${{ secrets.HEALTHCHECKS_PING_KEY }}
+        run: |
+          curl -fsS -m 10 --retry 5 -o /dev/null "https://hc-ping.com/${PING_KEY}/icloud-mcp-release" ||
+            echo "::warning::Healthchecks.io ping for icloud-mcp-release failed (is HEALTHCHECKS_PING_KEY set?)"
