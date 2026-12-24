@@ -6,12 +6,13 @@ name: release
 # and PATCH increments automatically.
 #
 # Skips (and stays green) when HEAD is already released, or when `ci` hasn't passed
-# on HEAD's push yet. Scheduled for 15:00 UTC (GitHub often starts it hours late); it
-# ships whatever merged since the last release. Release now with `gh workflow run release.yml`.
+# on HEAD's push yet. Scheduled for 05:47 Chicago time, 90 minutes after Renovate, so
+# it includes the day's updates (GitHub often starts both hours late, but in order); it ships whatever merged since the last release. Release now with `gh workflow run release.yml`.
 
 on:
   schedule:
-    - cron: "0 15 * * *"
+    - cron: "47 5 * * *"
+      timezone: "America/Chicago"
   workflow_dispatch:
 
 permissions:

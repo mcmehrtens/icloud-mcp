@@ -3,6 +3,7 @@ name: upstream-sync
 # Daily: if mike-tih/icloud-mcp has new commits, bring them into a `sync/upstream`
 # branch as ONE commit, run the tests, and open (or refresh) a PR into `hardened` for
 # review. It never merges into `hardened` itself. On a merge conflict it opens an issue.
+# Both are assigned to mcmehrtens, so GitHub emails about them.
 #
 # `hardened` requires signed commits, and upstream's are unsigned, so upstream's history
 # isn't merged. Instead `UPSTREAM_SYNCED` records the last upstream commit brought in,
@@ -22,7 +23,8 @@ name: upstream-sync
 
 on:
   schedule:
-    - cron: "37 13 * * *" # daily; minute 37 avoids top-of-hour delays
+    - cron: "17 4 * * *" # daily; GitHub often starts it hours late
+      timezone: "America/Chicago"
   workflow_dispatch:
 
 permissions:
@@ -242,7 +244,8 @@ jobs:
             gh pr edit sync/upstream --body-file "${RUNNER_TEMP}/body.md"
           else
             gh pr create --base hardened --head sync/upstream \
-              --title "Sync upstream mike-tih/icloud-mcp" --body-file "${RUNNER_TEMP}/body.md"
+              --title "Sync upstream mike-tih/icloud-mcp" --body-file "${RUNNER_TEMP}/body.md" \
+              --assignee mcmehrtens
           fi
 
   conflict:
@@ -260,6 +263,7 @@ jobs:
           open="$(gh issue list --state open --search 'in:title "Upstream merge conflict"' --json number --jq 'length')"
           if [ "$open" = "0" ]; then
             gh issue create --title "Upstream merge conflict (mike-tih/icloud-mcp ${UPSTREAM_SHA:0:7})" \
+              --assignee mcmehrtens \
               --body "Applying upstream \`${UPSTREAM_SHA}\` onto \`hardened\` conflicts. Sync it by hand (see HARDENED.md)."
           fi
 

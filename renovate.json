@@ -22,7 +22,6 @@
   "vulnerabilityAlerts": {
     "enabled": true,
     "labels": ["dependencies", "security"],
-    "automerge": true,
     "minimumReleaseAge": "3 days"
   },
   "osvVulnerabilityAlerts": true,
@@ -38,13 +37,14 @@
   ],
   "packageRules": [
     {
-      "description": "Python deps keep their >= ranges in pyproject; only uv.lock moves.",
+      "description": "Python deps keep their >= ranges in pyproject; only uv.lock moves. A major is outside the range (each has an upper limit), so it gets a PR that changes the range.",
       "matchManagers": ["pep621"],
       "rangeStrategy": "update-lockfile"
     },
     {
-      "description": "Patch, minor and digest bumps merge themselves once CI is green.",
+      "description": "Patch, minor and digest bumps share one PR that merges itself once CI is green. A group only automerges if everything in it does, so rules below take review-only updates out of it.",
       "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest", "digest"],
+      "groupName": "non-major dependencies",
       "automerge": true
     },
     {
@@ -58,16 +58,27 @@
       "matchDatasources": ["docker"],
       "matchPackageNames": ["docker.io/library/python", "python"],
       "matchUpdateTypes": ["minor"],
+      "groupName": null,
       "automerge": false,
       "labels": ["dependencies", "needs-review"]
     },
     {
-      "description": "All GitHub Actions bumps in one PR, opened whenever there are any. Never automerged: the repo's Actions allowlist pins exact SHAs, so each bump needs its new SHAs allowlisted first (the PR fails with startup_failure until then).",
-      "matchManagers": ["github-actions"],
-      "matchUpdateTypes": ["!lockFileMaintenance"],
-      "groupName": "github actions",
+      "description": "GitHub Actions and Renovate itself run with this repo's secrets and nobody reviews their bumps, so give others a week to spot a malicious release. They still join the group above once they're old enough; updates that are too young are left out of it, not waited for.",
+      "matchDepTypes": ["action", "workflow"],
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "description": "Renovate itself: see above.",
+      "matchPackageNames": ["docker.io/renovate/renovate"],
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "description": "An action's existing tag now points to another commit, which is how tag hijacks look. The cooldown can't catch it (it's dated by the original release), so never automerge it.",
+      "matchDepTypes": ["action", "workflow"],
+      "matchUpdateTypes": ["digest", "pinDigest"],
+      "groupName": null,
       "automerge": false,
-      "labels": ["dependencies", "actions", "needs-allowlist"]
+      "labels": ["dependencies", "actions", "needs-review"]
     }
   ]
 }

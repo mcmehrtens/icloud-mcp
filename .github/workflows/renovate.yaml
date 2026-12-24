@@ -7,18 +7,20 @@ name: renovate
 # case Renovate skips) and the rest of a batch lands in
 # minutes instead of waiting for the next scheduled run. The concurrency group keeps at
 # most one run queued, so a burst of merges collapses into a single follow-up run.
-# Also runs hourly so Dependency Dashboard and PR checkboxes take effect within the hour.
-# In practice GitHub starts only ~3 of the 24 scheduled runs a day, at random times, so
-# renovate.json has no time window for new branches (a 2-hour one was hit about 1 day in
-# 4). The 3-day minimumReleaseAge does the batching, and nothing is tied to a weekday.
-# Minute 23 avoids GitHub's top-of-hour scheduling delays.
+# Also runs once a day at 04:17 Chicago time: early, so the release (05:47) and then
+# truenas-apps' Renovate (07:17) can carry the day's updates to the NAS's 02:30 deploy.
+# GitHub starts daily runs hours late (about 8, up to 22, in December 2026), though in
+# order, so renovate.json has no time window for new branches (a 2-hour one was hit about
+# 1 day in 4) and nothing is tied to a weekday. Dependency Dashboard and PR checkboxes act
+# on the next run.
 # Run it now with `gh workflow run renovate.yaml` (add `-f logLevel=debug` to troubleshoot).
 
 on:
   push:
     branches: [hardened]
   schedule:
-    - cron: "23 * * * *"
+    - cron: "17 4 * * *"
+      timezone: "America/Chicago"
   workflow_dispatch:
     inputs:
       logLevel:
@@ -87,6 +89,10 @@ jobs:
         uses: renovatebot/github-action@6207c0d561960041bfbfef7521f6603c895b286a # v48.0.4
         with:
           token: ${{ steps.app-token.outputs.token }}
+          # Without this the action runs whatever `renovate:45` points to that minute, with
+          # a token that can write to this repo. Renovate updates the pin once a version is
+          # 7 days old. From Docker Hub because ghcr.io gives Renovate no release dates.
+          renovate-image: docker.io/renovate/renovate:45.40.2@sha256:a850401774638d4f30761c02999134b5555eb820335a389c5238113ad0e1e0e0
         env:
           LOG_LEVEL: ${{ inputs.logLevel || 'info' }}
           RENOVATE_REPOSITORIES: ${{ github.repository }}
