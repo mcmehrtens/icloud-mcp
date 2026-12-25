@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.13.8" # Renovate updates it; without it, whatever is newest runs
+          version: "0.14.0" # Renovate updates it; without it, whatever is newest runs
       # Same script as the pre-push hook: ruff, pytest, zizmor, actionlint.
       - run: scripts/verify.sh
         env:
