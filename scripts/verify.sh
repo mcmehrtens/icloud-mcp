@@ -4,7 +4,7 @@
 # locally passes remotely.
 #
 #   scripts/verify.sh           lint, tests, workflow audits
-#   scripts/verify.sh --image   ...and build the container image (CI's `image` job)
+#   scripts/verify.sh --image   ...and build the container image and try it (CI's `image` job)
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
@@ -21,8 +21,11 @@ esac
 
 step() { printf '\n==> %s\n' "$*"; }
 
-step "uv sync --locked"
-uv sync --locked --python 3.13 --quiet
+# Test on the Python that the image ships, so a PR that bumps it is tested on the new one.
+python_version="$(sed -n 's#^FROM docker.io/library/python:\([0-9.]*\)-slim@.* AS build$#\1#p' Dockerfile)"
+
+step "uv sync --locked (Python ${python_version:?not found in Dockerfile})"
+uv sync --locked --python "$python_version" --quiet
 
 step "ruff check"
 uv run --locked ruff check .
@@ -47,6 +50,8 @@ docker run --rm -v "$PWD:/repo:ro" -w /repo "$ACTIONLINT_IMAGE" -color=false
 if "$build_image"; then
   step "docker build"
   docker build --quiet --platform linux/amd64 -t icloud-mcp:verify . >/dev/null
+  step "the image works"
+  scripts/smoke-image.sh icloud-mcp:verify
 fi
 
 printf '\nAll checks passed.\n'

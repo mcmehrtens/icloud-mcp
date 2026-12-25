@@ -1,7 +1,8 @@
 name: ci
 
 # Gates every PR and every push to `hardened`: lint, tests and workflow audits
-# (scripts/verify.sh, the same script the pre-push hook runs), then an image build.
+# (scripts/verify.sh, the same script the pre-push hook runs), then an image build and a
+# test of that image (scripts/smoke-image.sh, also in the hook).
 # Nothing is published here; release.yml publishes once a day from a green HEAD.
 
 on:
@@ -26,6 +27,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.8" # Renovate updates it; without it, whatever is newest runs
       # Same script as the pre-push hook: ruff, pytest, zizmor, actionlint.
       - run: scripts/verify.sh
         env:
@@ -44,3 +47,6 @@ jobs:
           context: .
           platforms: linux/amd64
           push: false
+          load: true
+          tags: icloud-mcp:verify
+      - run: scripts/smoke-image.sh icloud-mcp:verify
