@@ -47,6 +47,14 @@ fi
 step "actionlint"
 docker run --rm -v "$PWD:/repo:ro" -w /repo "$ACTIONLINT_IMAGE" -color=false
 
+# With the image that the renovate workflow runs, so with the version that will read it. Not
+# --strict: that also fails when Renovate would just write an option differently, and so
+# could block the update of Renovate itself.
+step "renovate.json is valid"
+renovate_image="$(sed -n 's/^ *renovate-image: //p' .github/workflows/renovate.yaml)"
+docker run --rm -v "$PWD:/repo:ro" -w /repo --entrypoint renovate-config-validator \
+  "${renovate_image:?not found in renovate.yaml}"
+
 if "$build_image"; then
   step "docker build"
   docker build --quiet --platform linux/amd64 -t icloud-mcp:verify . >/dev/null

@@ -177,7 +177,7 @@ look for failed runs.
 ## Local checks mirror CI
 
 `scripts/verify.sh` is the single definition of the gates: `uv sync --locked`, ruff
-(including `S` security and `B` bugbear rules), pytest, zizmor and actionlint. CI's
+(including `S` security and `B` bugbear rules), pytest, zizmor, actionlint and Renovate's config validator. CI's
 `test` job runs it as is, and the `pre-push` hook runs it with `--image`, adding what CI's
 `image` job does: build the image, start it and list its tools
 (`scripts/smoke-image.sh`). The tests run on the Python version the `Dockerfile` ships. If a push gets past the hook, CI passes too,
