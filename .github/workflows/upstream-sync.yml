@@ -37,6 +37,7 @@ concurrency:
 jobs:
   merge:
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     outputs:
       count: ${{ steps.check.outputs.count }}
       upstream_sha: ${{ steps.check.outputs.upstream_sha }}
@@ -136,6 +137,7 @@ jobs:
     needs: merge
     if: needs.merge.outputs.count != '0' && needs.merge.outputs.conflict == 'false'
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     env:
       COUNT: ${{ needs.merge.outputs.count }}
       UPSTREAM_SHA: ${{ needs.merge.outputs.upstream_sha }}
@@ -257,6 +259,7 @@ jobs:
     needs: merge
     if: needs.merge.outputs.conflict == 'true'
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
     permissions:
       issues: write
     env:
@@ -279,6 +282,7 @@ jobs:
     needs: [merge, publish, conflict]
     if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
     permissions: {}
     steps:
       - name: Check in with Healthchecks.io
