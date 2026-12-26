@@ -1,7 +1,7 @@
 """Credential resolution for the iCloud MCP server.
 
-Credentials come only from the environment (``ICLOUD_EMAIL`` /
-``ICLOUD_APP_SPECIFIC_PASSWORD``). Request headers are never consulted, so a
+Credentials come only from the server's own configuration (``ICLOUD_EMAIL`` and
+``ICLOUD_APP_SPECIFIC_PASSWORD`` or ``ICLOUD_APP_SPECIFIC_PASSWORD_FILE``). Request headers are never consulted, so a
 caller cannot point the server at a different account or learn which one it uses.
 """
 
@@ -17,7 +17,7 @@ class AuthenticationError(Exception):
 
 
 def get_credentials() -> tuple[str, str]:
-    """Return ``(email, app_specific_password)`` from the environment."""
+    """Return ``(email, app_specific_password)`` from the configuration."""
     email = config.FALLBACK_EMAIL
     password = config.FALLBACK_PASSWORD
     if not email or not password:

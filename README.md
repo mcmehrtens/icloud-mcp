@@ -169,6 +169,7 @@ All settings are environment variables (a `.env` file next to the checkout is lo
 | `ICLOUD_MCP_LOCAL_FILES` | stdio: on, HTTP: off | Allow reading/writing attachments on the server's disk |
 | `ICLOUD_MCP_LOCAL_FILES_ROOT` | – | Confine those files to a directory |
 | `MCP_AUTH_TOKEN` | – | Shared secret required on HTTP requests |
+| `MCP_AUTH_TOKEN_FILE`, `ICLOUD_APP_SPECIFIC_PASSWORD_FILE` | – | Read that secret from this file instead (e.g. a Docker secret). Wins over the variable; the server won't start if the file is missing or empty |
 | `ICLOUD_MCP_ALLOW_ENV_CREDENTIALS` | true with token, else false | Serve the env account over HTTP |
 | `ICLOUD_ENABLED_CATEGORIES` | `calendar,contacts,email` | Tool groups to expose |
 | `ICLOUD_SUBSCRIPTIONS_INCLUDE` | _(all)_ | Comma-separated subscription names; when set, only these subscribed calendars are read |

@@ -1,7 +1,7 @@
 """Configuration for the iCloud MCP server.
 
 Everything is read from environment variables (a local ``.env`` file is loaded
-first). The server is stateless: nothing here is mutated per request except the
+first). The two secrets can also come from files (see ``_secret``). The server is stateless: nothing here is mutated per request except the
 transport-dependent defaults set once at startup by ``server.main()``.
 """
 
@@ -19,6 +19,26 @@ def _env_bool(name: str, default: bool | None = None) -> bool | None:
     if raw is None or raw.strip() == "":
         return default
     return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _secret(name: str) -> str | None:
+    """Read a secret from the file named by ``<name>_FILE``, else from ``name`` itself.
+
+    A file keeps the secret out of ``docker inspect`` and the process environment. If the
+    variable is set but the file can't be read or is empty, startup fails: falling back
+    silently would hide a broken deployment.
+    """
+    path = os.getenv(f"{name}_FILE")
+    if not path:
+        return os.getenv(name) or None
+    try:
+        with open(path, encoding="utf-8") as f:
+            value = f.read().strip()
+    except OSError as e:
+        raise ValueError(f"{name}_FILE: can't read {path}: {e.strerror}") from e
+    if not value:
+        raise ValueError(f"{name}_FILE: {path} is empty")
+    return value
 
 
 def _local_timezone_name() -> str:
@@ -90,7 +110,7 @@ class Config:
     # HTTP hardening. MCP_AUTH_TOKEN is mandatory for the HTTP transport and is
     # required on every MCP request as ``Authorization: Bearer <token>`` or
     # ``X-MCP-Token: <token>``.
-    MCP_AUTH_TOKEN: str | None = os.getenv("MCP_AUTH_TOKEN") or None
+    MCP_AUTH_TOKEN: str | None = _secret("MCP_AUTH_TOKEN")
 
     # Size limits
     EMAIL_BODY_MAX_CHARS: int = int(os.getenv("EMAIL_BODY_MAX_CHARS", "20000"))
@@ -123,7 +143,7 @@ class Config:
 
     # The one account this server serves (the only source of credentials)
     FALLBACK_EMAIL: str | None = os.getenv("ICLOUD_EMAIL") or None
-    FALLBACK_PASSWORD: str | None = os.getenv("ICLOUD_APP_SPECIFIC_PASSWORD") or None
+    FALLBACK_PASSWORD: str | None = _secret("ICLOUD_APP_SPECIFIC_PASSWORD")
 
 
 config = Config()
