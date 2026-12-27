@@ -11,7 +11,7 @@ onto new upstream releases stays straightforward.
 | - | - | - |
 | Remove destructive tools | `email_move`, `email_delete`, `calendar_delete_event`, `contacts_create`, `contacts_update`, `contacts_delete` are gone, along with their backing code | Nothing here can delete, move or overwrite data |
 | Remove every outbound mail path | `email_send`, all SMTP code and iTIP invitations are gone. Events can't get attendees, and events that already have attendees or an organizer can't be updated. Drafts can't attach local files | A prompt-injected agent has no way to send anything to anyone. iCloud's server-side scheduling would otherwise email changes to existing attendees |
-| Credentials from env only; strong token | The `X-Apple-*` header and HTTP Basic credential paths are gone. HTTP mode refuses to start without `MCP_AUTH_TOKEN` (32+ chars) | A request can't switch the account. The endpoint is never open |
+| Credentials from env only; strong token | The `X-Apple-*` header and HTTP Basic credential paths are gone. HTTP mode refuses to start without `MCP_AUTH_TOKEN` (32+ chars). Both secrets can come from files (`…_FILE`) | A request can't switch the account. The endpoint is never open |
 | Untrusted content marking | Email bodies come back wrapped in `<untrusted_email_content>` (embedded tags are defanged). Listings are capped at 100 | Helps the model treat mail as data, and bounds output size |
 | uv, pinned image, CI/CD | Multi-stage `Dockerfile` using `uv sync --locked`, digest-pinned bases, non-root UID 3020, no curl. Ruff (including `S` security and `B` bugbear rules), pytest and zizmor gate every change. Renovate keeps everything current | Reproducible, minimal, continuously patched image |
 

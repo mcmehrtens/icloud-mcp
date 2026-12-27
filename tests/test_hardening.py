@@ -7,7 +7,7 @@ import pytest
 from starlette.middleware import Middleware
 
 from icloud_mcp import calendar, contacts, mail_utils, server
-from icloud_mcp.config import _parse_categories, config
+from icloud_mcp.config import _parse_categories, _secret, config
 from icloud_mcp.urls import ensure_dav_url, is_service_host
 
 EVENT = "https://p72-caldav.icloud.com/123/calendars/home/x.ics"
@@ -246,3 +246,25 @@ def test_send_allowlist(monkeypatch):
     monkeypatch.setattr(config, "EMAIL_SEND_ALLOWLIST", frozenset())
     mail_utils.check_recipients_allowed(["anyone@anywhere.test"])
 
+
+# ---- secrets from files ----
+
+
+def test_secret_file_wins_over_the_variable(monkeypatch, tmp_path):
+    secret = tmp_path / "token"
+    secret.write_text("from-file\n")
+    monkeypatch.setenv("MCP_AUTH_TOKEN", "from-env")
+    assert _secret("MCP_AUTH_TOKEN") == "from-env"
+    monkeypatch.setenv("MCP_AUTH_TOKEN_FILE", str(secret))
+    assert _secret("MCP_AUTH_TOKEN") == "from-file"
+
+
+@pytest.mark.parametrize("content", [None, "", "\n"])
+def test_unusable_secret_file_stops_startup(monkeypatch, tmp_path, content):
+    secret = tmp_path / "token"
+    if content is not None:
+        secret.write_text(content)
+    monkeypatch.setenv("MCP_AUTH_TOKEN", "from-env")
+    monkeypatch.setenv("MCP_AUTH_TOKEN_FILE", str(secret))
+    with pytest.raises(ValueError, match="MCP_AUTH_TOKEN_FILE"):
+        _secret("MCP_AUTH_TOKEN")
