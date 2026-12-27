@@ -45,9 +45,13 @@ hand with `gh workflow run release.yml`.
 | `:sha-<commit>` | No | Exact build |
 
 `MAJOR.MINOR` comes from `HARDENED_VERSION`, and `PATCH` increments automatically
-(git tag `v1.0.7`, created after the image is pushed). Bump `HARDENED_VERSION` to `2.0` only for a change that needs the
-deployment to change too, such as a new required env var or a renamed or removed tool
-the gateway allowlist refers to. The NAS then stays on `:1` until you move it.
+(git tag `v1.0.7`, created after the image is pushed). In the same PR as the change, bump
+`HARDENED_VERSION`:
+
+- to the next minor version (`1.1`) for a new feature that existing deployments can ignore
+- to `2.0` only for a change that needs the deployment to change too, such as a new
+  required env var or a renamed or removed tool the gateway allowlist refers to. The NAS
+  then stays on `:1` until you move it.
 
 ## Dependency updates (Renovate)
 
